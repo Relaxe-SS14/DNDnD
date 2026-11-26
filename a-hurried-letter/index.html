@@ -183,7 +183,7 @@ noscript{color:var(--gold)}
               <div class="time"><span id="tcur">0:00</span><span id="tpar">1 / 4</span><span id="ttot">0:00</span></div>
             </div>
             <select class="speed" id="speed" aria-label="Playback speed">
-              <option value="0.8">0.8x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option>
+              <option value="0.8">0.8x</option><option value="1">1x</option><option value="1.1" selected>1.1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option>
             </select>
           </section>
 
@@ -238,7 +238,9 @@ noscript{color:var(--gold)}
   var icoPlay=$("icoPlay"), icoPause=$("icoPause"), fill=$("fill"), bar=$("bar");
   var tcur=$("tcur"), ttot=$("ttot"), tpar=$("tpar"), note=$("note");
   var lines=[].slice.call(document.querySelectorAll(".line"));
-  var audio=new Audio(); audio.preload="auto";
+  var audio=new Audio(); audio.preload="auto"; audio.preservesPitch=true; audio.mozPreservesPitch=true; audio.webkitPreservesPitch=true;
+  function rate(){ var r=parseFloat(speed.value)||1.1; audio.defaultPlaybackRate=r; audio.playbackRate=r; }
+  rate();
   var idx=0, playing=false, opened=false;
 
   function fmt(s){s=Math.max(0,Math.round(s)); return Math.floor(s/60)+":"+("0"+(s%60)).slice(-2)}
@@ -270,12 +272,12 @@ noscript{color:var(--gold)}
   }
   function load(i){
     idx=Math.max(0,Math.min(lines.length-1,i));
-    audio.src=CLIPS[idx]; audio.playbackRate=parseFloat(speed.value);
+    audio.src=CLIPS[idx]; rate();
     mark(idx,true); paint();
   }
   function play(){
     if(!audio.src) load(idx);
-    audio.playbackRate=parseFloat(speed.value);
+    rate();
     var p=audio.play();
     if(p&&p.catch) p.catch(function(){ setPlaying(false); note.textContent="Narration audio could not play."; });
     setPlaying(true);
@@ -293,7 +295,9 @@ noscript{color:var(--gold)}
   playBtn.addEventListener("click",function(){ if(playing) pause(); else { if(!audio.getAttribute("src")||(fill.style.width==="100%"&&!playing&&idx===0)) { load(0); fill.style.width="0%"; } play(); } });
   prevBtn.addEventListener("click",function(){ if(audio.currentTime>2&&audio.getAttribute("src")) jump(idx); else jump(idx-1); });
   nextBtn.addEventListener("click",function(){ jump(idx+1); });
-  speed.addEventListener("change",function(){ audio.playbackRate=parseFloat(speed.value); });
+  speed.addEventListener("change",rate);
+  audio.addEventListener("loadedmetadata",rate);
+  audio.addEventListener("playing",rate);
   bar.addEventListener("click",function(e){
     var r=bar.getBoundingClientRect(), t=(e.clientX-r.left)/r.width*total(), k=0;
     while(k<durs.length-1 && t>=before(k+1)) k++;
@@ -323,7 +327,7 @@ noscript{color:var(--gold)}
   });
   mark(-1,false); paint();
   setTimeout(function(){ try{seal.focus({preventScroll:true});}catch(_){} },50);
-  window.__scroll={open:open,get state(){return {idx:idx,playing:playing,src:audio.getAttribute("src"),durs:durs}}};
+  window.__scroll={open:open,audio:audio,jump:jump,play:play,get state(){return {idx:idx,playing:playing,src:audio.getAttribute("src"),durs:durs}}};
 })();
 </script>
 </body>
