@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Hurried Letter</title>
+<meta name="description" content="A hurried letter, sealed in wax and read aloud by a dwarven voice.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Cinzel:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1c130d; --bg2:#2d1f14;
+  --ink:#2a190c; --ink-soft:#5a3b20;
+  --parch:#e8d3a3; --parch-d:#d2b57b; --parch-edge:#a8824a;
+  --wax:#9c1c1c; --wax-d:#5e0d0d; --wax-l:#c93a30;
+  --wood:#6b4423; --wood-d:#35200f; --wood-l:#a06a38;
+  --gold:#d9b26a;
+  --serif:"IM Fell English","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --caps:"Cinzel","Trajan Pro",Georgia,serif;
+  --unfurl:1.9s;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{
+  margin:0; min-height:100vh; min-height:100dvh;
+  background:radial-gradient(ellipse at 50% 20%,var(--bg2),var(--bg) 70%) fixed;
+  color:var(--ink); font-family:var(--serif);
+  padding:24px 16px 64px; overflow-x:hidden;
+  display:flex; flex-direction:column; align-items:center;
+}
+.stage{width:100%; max-width:760px; margin:0 auto; padding:0 16px; position:relative}
+body.closed .stage{min-height:calc(100vh - 90px); min-height:calc(100dvh - 90px); display:flex; flex-direction:column; justify-content:center}
+
+.hint{
+  text-align:center; color:var(--gold); font-family:var(--caps); letter-spacing:.18em;
+  font-size:.8rem; text-transform:uppercase; margin:0 0 28px; opacity:.85;
+  transition:opacity .4s;
+}
+.hint.gone{opacity:0; height:0; margin:0; overflow:hidden}
+
+/* ---------- the scroll ---------- */
+.scroll{position:relative; width:100%; max-width:440px; margin:0 auto; transition:max-width var(--unfurl) cubic-bezier(.5,0,.2,1)}
+.scroll.open{max-width:720px}
+
+.roll{
+  position:relative; height:54px; border-radius:27px; z-index:2;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.35) 0%,rgba(255,255,255,0) 22%,rgba(0,0,0,0) 55%,rgba(60,30,5,.45) 100%),
+    repeating-linear-gradient(90deg,rgba(120,80,30,.12) 0 2px,transparent 2px 7px),
+    var(--parch-d);
+  box-shadow:0 10px 18px rgba(0,0,0,.5), inset 0 0 0 1px rgba(90,55,20,.35);
+}
+.roll::before,.roll::after{ /* wooden dowel ends */
+  content:""; position:absolute; top:50%; width:22px; height:70px; transform:translateY(-50%);
+  background:linear-gradient(180deg,var(--wood-l),var(--wood) 40%,var(--wood-d));
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.4), 0 4px 8px rgba(0,0,0,.45);
+}
+.roll::before{left:-16px; border-radius:10px 4px 4px 10px}
+.roll::after{right:-16px; border-radius:4px 10px 10px 4px}
+.roll.bottom{margin-top:-2px; transition:margin-top .2s}
+.scroll.open .roll.bottom{margin-top:-1px}
+
+/* parchment sheet; height animates through grid rows */
+.sheet{
+  display:grid; grid-template-rows:0fr; position:relative; z-index:1; margin:0 18px;
+  transition:grid-template-rows var(--unfurl) cubic-bezier(.45,.05,.2,1);
+}
+.scroll.open .sheet{grid-template-rows:1fr}
+.sheet-clip{overflow:hidden; min-height:0}
+.paper{
+  position:relative; padding:28px clamp(18px,5vw,48px) 36px;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(255,240,200,.5),transparent 60%),
+    radial-gradient(ellipse at 15% 85%,rgba(150,95,30,.22),transparent 45%),
+    radial-gradient(ellipse at 90% 40%,rgba(150,95,30,.18),transparent 40%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .3  0 0 0 0 .12  0 0 0 .5 0'/></filter><rect width='220' height='220' filter='url(%23n)'/></svg>"),
+    var(--parch);
+  box-shadow:inset 14px 0 18px -10px rgba(90,50,10,.55), inset -14px 0 18px -10px rgba(90,50,10,.55), inset 0 14px 16px -10px rgba(60,30,5,.5), inset 0 -14px 16px -10px rgba(60,30,5,.5);
+  opacity:0; transition:opacity .8s ease .5s;
+}
+.scroll.open .paper{opacity:1}
+
+/* ---------- narration panel ---------- */
+.player{
+  display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px;
+  padding:12px 14px; margin:0 0 26px; border-radius:6px;
+  background:linear-gradient(180deg,rgba(107,68,35,.16),rgba(107,68,35,.08));
+  border:1px solid rgba(107,68,35,.5);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3);
+}
+.player .label{flex:1 1 100%; margin:0; font-family:var(--caps); font-size:.72rem; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-soft)}
+.btn{
+  appearance:none; border:1px solid var(--wood-d); cursor:pointer; color:#f3e2bd;
+  width:44px; height:44px; border-radius:50%; display:grid; place-items:center; padding:0;
+  background:radial-gradient(circle at 35% 30%,var(--wood-l),var(--wood) 55%,var(--wood-d));
+  box-shadow:0 2px 4px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.25);
+  transition:transform .12s, filter .12s;
+}
+.btn:hover{filter:brightness(1.12)}
+.btn:active{transform:translateY(1px) scale(.97)}
+.btn.main{width:54px; height:54px; background:radial-gradient(circle at 35% 30%,var(--wax-l),var(--wax) 55%,var(--wax-d)); border-color:var(--wax-d)}
+[hidden]{display:none !important}
+.btn svg{width:20px; height:20px; fill:currentColor}
+.btn.main svg{width:24px; height:24px}
+.btn:focus-visible,.seal:focus-visible,.line:focus-visible,.speed:focus-visible{outline:3px solid #1d3a8a; outline-offset:3px}
+.progress{flex:1 1 140px; min-width:120px}
+.bar{height:10px; border-radius:5px; background:rgba(60,30,5,.25); overflow:hidden; box-shadow:inset 0 1px 3px rgba(0,0,0,.4); cursor:pointer}
+.bar i{display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--wax-d),var(--wax-l)); transition:width .2s linear}
+.time{display:flex; justify-content:space-between; font-size:.8rem; color:var(--ink-soft); margin-top:4px; font-variant-numeric:tabular-nums}
+.speed{
+  font-family:var(--caps); font-size:.78rem; letter-spacing:.06em; color:var(--ink);
+  background:rgba(255,248,225,.55); border:1px solid var(--wood); border-radius:4px; height:34px; padding:0 8px;
+}
+
+/* ---------- the letter ---------- */
+.letter{margin:0}
+.line{
+  position:relative; margin:0 -10px 1.1em; padding:6px 10px 6px 16px; border-radius:3px;
+  font-size:clamp(1.12rem,2.6vw + .6rem,1.4rem); line-height:1.65; color:var(--ink);
+  cursor:pointer; border-left:3px solid transparent;
+  transition:background .35s, border-color .35s;
+  overflow-wrap:break-word;
+}
+.line:hover{background:rgba(107,68,35,.08)}
+.line.now{background:rgba(156,28,28,.12); border-left-color:var(--wax)}
+.line.first::first-letter{
+  font-family:var(--caps); font-weight:700; color:var(--wax-d); font-size:1.5em;
+}
+.fin{text-align:center; margin:18px 0 0; color:var(--ink-soft); font-size:1.4rem; letter-spacing:.5em}
+
+/* ---------- wax seal ---------- */
+.seal{
+  position:absolute; z-index:5; left:50%; top:54px; width:96px; height:96px; margin:-48px 0 0 -48px;
+  border:0; padding:0; background:none; cursor:pointer; border-radius:50%;
+  filter:drop-shadow(0 6px 6px rgba(0,0,0,.55));
+  animation:pulse 2.6s ease-in-out infinite;
+}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.seal .half{position:absolute; inset:0; transition:transform .9s cubic-bezier(.3,.1,.2,1), opacity .9s ease .1s}
+.seal .half svg{width:100%; height:100%; display:block}
+.seal .l{clip-path:polygon(0 0,52% 0,45% 18%,56% 34%,46% 50%,55% 66%,47% 82%,53% 100%,0 100%)}
+.seal .r{clip-path:polygon(52% 0,100% 0,100% 100%,53% 100%,47% 82%,55% 66%,46% 50%,56% 34%,45% 18%)}
+.seal.broken{animation:none; pointer-events:none}
+.seal.broken .l{transform:translate(-46px,60px) rotate(-38deg); opacity:0}
+.seal.broken .r{transform:translate(46px,84px) rotate(32deg); opacity:0}
+.seal:not(.broken):hover .half{filter:brightness(1.1)}
+
+footer.note{margin-top:34px; color:var(--gold); opacity:.7; font-size:.85rem; text-align:center}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+noscript{color:var(--gold)}
+
+@media (max-width:480px){
+  .stage{padding:0}
+  body{padding-left:16px; padding-right:16px}
+  .sheet{margin:0 14px}
+  .seal{width:84px; height:84px; margin:-42px 0 0 -42px}
+}
+@media (prefers-reduced-motion:reduce){
+  :root{--unfurl:.01s}
+  .seal{animation:none}
+  .seal .half,.paper,.scroll,.sheet{transition-duration:.01s !important; transition-delay:0s !important}
+}
+</style>
+</head>
+<body class="closed">
+<main class="stage">
+  <p class="hint" id="hint">Break the seal</p>
+
+  <article class="scroll" id="scroll" aria-label="A Hurried Letter">
+    <div class="roll top" aria-hidden="true"></div>
+
+    <div class="sheet" id="sheet">
+      <div class="sheet-clip">
+        <div class="paper" id="paper" aria-hidden="true">
+          <section class="player" aria-label="Narration">
+            <p class="label">Read aloud</p>
+            <button class="btn" id="prev" type="button" aria-label="Previous paragraph"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM20 5v14L9.5 12z"/></svg></button>
+            <button class="btn main" id="play" type="button" aria-label="Play narration"><svg id="icoPlay" viewBox="0 0 24 24"><path d="M7 4.5v15L19.5 12z"/></svg><svg id="icoPause" viewBox="0 0 24 24" hidden><path d="M6 4.5h4.5v15H6zM13.5 4.5H18v15h-4.5z"/></svg></button>
+            <button class="btn" id="next" type="button" aria-label="Next paragraph"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM4 5v14l10.5-7z"/></svg></button>
+            <div class="progress">
+              <div class="bar" id="bar" role="progressbar" aria-label="Narration progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="fill"></i></div>
+              <div class="time"><span id="tcur">0:00</span><span id="tpar">1 / 4</span><span id="ttot">0:00</span></div>
+            </div>
+            <select class="speed" id="speed" aria-label="Playback speed">
+              <option value="0.8">0.8x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option>
+            </select>
+          </section>
+
+          <div class="letter" id="letter">
+            <p class="line first" data-i="0" tabindex="-1">Hail!</p>
+            <p class="line" data-i="1" tabindex="-1">Volta, I lie awake at night hearing the screams of undeath upon the wind. The crackles of fire in my camp echo the cracking of bone. The ocean has carried a terrible story of maddening corruption in it's tide.</p>
+            <p class="line" data-i="2" tabindex="-1">There is a curse that has been unleashed upon the earth. I spoke with you about the tides, and how each lake and stream reflects the land surrounding it. Your waterskin from Ashenvale reflected something crystal clear to me. I have seen men and women, grey with rot and decay, shambling with eyes clouded in hunger. Their skin lie taut against their bones, and they threaten to poison the earth with their corruption.</p>
+            <p class="line" data-i="3" tabindex="-1">I have also seen their panacea. There are men and women with white and red tabards who are fighting this menace. You must lend them your aide. Your travels have perhaps brought you here, to this waterfall, so that your real quest can begin.</p>
+          </div>
+          <p class="fin" aria-hidden="true">&#10086;</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="roll bottom" aria-hidden="true"></div>
+
+    <button class="seal" id="seal" type="button" aria-label="Break the wax seal to open the letter">
+      <span class="half l"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#waxart"/></svg></span>
+      <span class="half r"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#waxart"/></svg></span>
+    </button>
+  </article>
+
+  <footer class="note" id="note"></footer>
+  <noscript><p>This page needs JavaScript to open the scroll. The letter is read aloud by clip01.mp3 to clip04.mp3 in this folder.</p></noscript>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="wg" cx="38%" cy="32%" r="75%">
+      <stop offset="0" stop-color="#d9473a"/><stop offset=".5" stop-color="#9c1c1c"/><stop offset="1" stop-color="#4f0a0a"/>
+    </radialGradient>
+    <g id="waxart">
+      <path d="M50 4c9 0 14 6 22 8 9 2 16 8 18 18 2 8-3 13-1 21 2 9 6 15 1 24-5 9-14 11-22 14-8 3-13 9-23 8-10-1-14-8-22-12-9-4-17-8-18-18-1-9 6-14 5-23-1-9-7-14-3-23 4-9 13-9 21-12 8-3 13-5 22-5z" fill="url(#wg)"/>
+      <circle cx="50" cy="50" r="31" fill="none" stroke="#3d0707" stroke-opacity=".55" stroke-width="2.5"/>
+      <circle cx="50" cy="50" r="31" fill="none" stroke="#e46a5c" stroke-opacity=".35" stroke-width="1" transform="translate(-1,-1)"/>
+      <path d="M33 33h10l7 20 7-20h10L55 69h-10z" fill="#6e1010" stroke="#3d0707" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M34 32h10l6 17" fill="none" stroke="#e46a5c" stroke-opacity=".4" stroke-width="1.2"/>
+      <ellipse cx="34" cy="22" rx="14" ry="6" fill="#fff" opacity=".13" transform="rotate(-22 34 22)"/>
+    </g>
+  </defs>
+</svg>
+
+<script>
+(function(){
+  "use strict";
+  var CLIPS = ["clip01.mp3","clip02.mp3","clip03.mp3","clip04.mp3"];
+  var durs = [0.74, 12.81, 24.77, 14.23]; // refined from metadata at runtime
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var $ = function(id){return document.getElementById(id)};
+  var scroll=$("scroll"), seal=$("seal"), hint=$("hint"), paper=$("paper"), body=document.body;
+  var playBtn=$("play"), prevBtn=$("prev"), nextBtn=$("next"), speed=$("speed");
+  var icoPlay=$("icoPlay"), icoPause=$("icoPause"), fill=$("fill"), bar=$("bar");
+  var tcur=$("tcur"), ttot=$("ttot"), tpar=$("tpar"), note=$("note");
+  var lines=[].slice.call(document.querySelectorAll(".line"));
+  var audio=new Audio(); audio.preload="auto";
+  var idx=0, playing=false, opened=false;
+
+  function fmt(s){s=Math.max(0,Math.round(s)); return Math.floor(s/60)+":"+("0"+(s%60)).slice(-2)}
+  function total(){return durs.reduce(function(a,b){return a+b},0)}
+  function before(i){var t=0; for(var k=0;k<i;k++) t+=durs[k]; return t}
+
+  // learn real durations
+  CLIPS.forEach(function(src,i){
+    var a=new Audio(); a.preload="metadata";
+    a.addEventListener("loadedmetadata",function(){ if(isFinite(a.duration)&&a.duration>0){durs[i]=a.duration; paint();} });
+    a.src=src;
+  });
+
+  function setPlaying(p){
+    playing=p;
+    icoPlay.hidden=p; icoPause.hidden=!p;
+    playBtn.setAttribute("aria-label",p?"Pause narration":"Play narration");
+  }
+  function mark(i, scrollIt){
+    lines.forEach(function(l,k){ l.classList.toggle("now",k===i); if(k===i) l.setAttribute("aria-current","true"); else l.removeAttribute("aria-current"); });
+    tpar.textContent=(i+1)+" / "+lines.length;
+    if(scrollIt) lines[i].scrollIntoView({behavior:reduce?"auto":"smooth", block:"center"});
+  }
+  function paint(){
+    var cur=(audio.currentTime||0), t=before(idx)+Math.min(cur,durs[idx]);
+    var pct=total()?Math.min(100,t/total()*100):0;
+    fill.style.width=pct+"%"; bar.setAttribute("aria-valuenow",Math.round(pct));
+    tcur.textContent=fmt(t); ttot.textContent=fmt(total());
+  }
+  function load(i){
+    idx=Math.max(0,Math.min(lines.length-1,i));
+    audio.src=CLIPS[idx]; audio.playbackRate=parseFloat(speed.value);
+    mark(idx,true); paint();
+  }
+  function play(){
+    if(!audio.src) load(idx);
+    audio.playbackRate=parseFloat(speed.value);
+    var p=audio.play();
+    if(p&&p.catch) p.catch(function(){ setPlaying(false); note.textContent="Narration audio could not play."; });
+    setPlaying(true);
+  }
+  function pause(){audio.pause(); setPlaying(false)}
+  function jump(i,autoplay){ var was=playing||autoplay; load(i); if(was) play(); else setPlaying(false); }
+
+  audio.addEventListener("timeupdate",paint);
+  audio.addEventListener("ended",function(){
+    if(idx<lines.length-1){ load(idx+1); play(); }
+    else { setPlaying(false); idx=0; audio.removeAttribute("src"); audio.load(); mark(-1,false); fill.style.width="100%"; tcur.textContent=fmt(total()); }
+  });
+  audio.addEventListener("error",function(){ if(audio.getAttribute("src")){ note.textContent="Narration audio is missing (could not load "+audio.getAttribute("src")+")."; setPlaying(false);} });
+
+  playBtn.addEventListener("click",function(){ if(playing) pause(); else { if(!audio.getAttribute("src")||(fill.style.width==="100%"&&!playing&&idx===0)) { load(0); fill.style.width="0%"; } play(); } });
+  prevBtn.addEventListener("click",function(){ if(audio.currentTime>2&&audio.getAttribute("src")) jump(idx); else jump(idx-1); });
+  nextBtn.addEventListener("click",function(){ jump(idx+1); });
+  speed.addEventListener("change",function(){ audio.playbackRate=parseFloat(speed.value); });
+  bar.addEventListener("click",function(e){
+    var r=bar.getBoundingClientRect(), t=(e.clientX-r.left)/r.width*total(), k=0;
+    while(k<durs.length-1 && t>=before(k+1)) k++;
+    var was=playing; load(k); try{audio.currentTime=Math.max(0,t-before(k));}catch(_){}
+    if(was) play();
+  });
+  lines.forEach(function(l,k){
+    l.addEventListener("click",function(){ jump(k,true); });
+    l.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); jump(k,true);} });
+  });
+
+  function open(){
+    if(opened) return; opened=true;
+    seal.classList.add("broken"); seal.setAttribute("aria-hidden","true"); seal.tabIndex=-1;
+    hint.classList.add("gone");
+    body.classList.remove("closed");
+    scroll.classList.add("open");
+    paper.removeAttribute("aria-hidden");
+    lines.forEach(function(l){ l.tabIndex=0; l.setAttribute("role","button"); l.setAttribute("aria-label","Read aloud from here: "+l.textContent); });
+    var delay=reduce?30:(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--unfurl"))||1.9)*1000;
+    setTimeout(function(){ playBtn.focus({preventScroll:true}); },delay);
+    mark(0,false); tpar.textContent="1 / "+lines.length; paint();
+  }
+  seal.addEventListener("click",open);
+  document.addEventListener("keydown",function(e){
+    if(!opened&&(e.key==="Enter"||e.key===" ")&&document.activeElement===document.body){ e.preventDefault(); open(); }
+  });
+  mark(-1,false); paint();
+  setTimeout(function(){ try{seal.focus({preventScroll:true});}catch(_){} },50);
+  window.__scroll={open:open,get state(){return {idx:idx,playing:playing,src:audio.getAttribute("src"),durs:durs}}};
+})();
+</script>
+</body>
+</html>
